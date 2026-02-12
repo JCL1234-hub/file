@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Digital World File Store</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Monetag Ad Script -->
+    <script src='//libtl.com/sdk.js' data-zone='10602180' data-sdk='show_10602180'></script>
+
+    <style>
+        :root {
+            --primary: #6C63FF;
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            --text-color: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(45deg, #1a1a2e, #16213e, #0f3460);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: var(--text-color);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Glassmorphism Classes */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            border-radius: 16px;
+        }
+
+        /* Layout */
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; padding-bottom: 80px; }
+        
+        /* Header */
+        header { text-align: center; margin-bottom: 25px; }
+        h1 { font-size: 24px; font-weight: 700; background: linear-gradient(to right, #4facfe, #00f2fe); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 5px; }
+        .subtitle { font-size: 13px; opacity: 0.8; font-weight: 300; }
+
+        /* Search */
+        .search-box { position: relative; margin-bottom: 25px; }
+        .search-box input {
+            width: 100%; padding: 12px 45px 12px 20px;
+            background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 50px; color: white; font-size: 14px; outline: none;
+            transition: 0.3s;
+        }
+        .search-box input:focus { border-color: var(--primary); background: rgba(0,0,0,0.4); }
+        .search-icon { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); opacity: 0.7; }
+
+        /* Thumbnails */
+        .thumbnail-section { display: flex; flex-direction: column; gap: 15px; margin-bottom: 30px; }
+        .thumb-card {
+            width: 100%; height: 160px; border-radius: 12px; overflow: hidden; position: relative; cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        .thumb-card:hover { transform: scale(1.02); }
+        .thumb-card img { width: 100%; height: 100%; object-fit: cover; }
+        .thumb-overlay {
+            position: absolute; bottom: 0; left: 0; width: 100%;
+            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+            padding: 10px; opacity: 0; transition: 0.3s;
+        }
+        .thumb-card:hover .thumb-overlay { opacity: 1; }
+
+        /* Products Grid */
+        .product-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+        .product-card {
+            padding: 15px; display: flex; gap: 15px; align-items: center;
+            transition: 0.3s; position: relative; overflow: hidden;
+        }
+        .product-img { width: 80px; height: 80px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+        .product-info { flex: 1; }
+        .product-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+        .product-desc { font-size: 12px; opacity: 0.7; margin-bottom: 10px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;}
+        
+        .btn {
+            padding: 8px 16px; border: none; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 6px; transition: 0.3s; text-decoration: none;
+        }
+        .btn-unlock { background: linear-gradient(135deg, #FF512F, #DD2476); color: white; box-shadow: 0 4px 15px rgba(221, 36, 118, 0.4); }
+        .btn-download { background: linear-gradient(135deg, #11998e, #38ef7d); color: white; box-shadow: 0 4px 15px rgba(56, 239, 125, 0.3); display: none; }
+        .btn:active { transform: scale(0.95); }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); backdrop-filter: blur(8px);
+            z-index: 1000; display: flex; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none; transition: 0.4s;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background: #1e1e2f; width: 85%; max-width: 350px; padding: 25px;
+            border-radius: 20px; text-align: center; border: 1px solid rgba(255,255,255,0.1);
+            transform: translateY(20px); transition: 0.4s;
+        }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+        .lang-btn {
+            display: block; width: 100%; padding: 12px; margin: 10px 0;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            color: white; border-radius: 10px; cursor: pointer; font-size: 16px;
+            transition: 0.3s;
+        }
+        .lang-btn:hover { background: var(--primary); border-color: var(--primary); }
+
+        /* Progress/Timer Overlay */
+        .timer-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); z-index: 10;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            border-radius: 16px; display: none;
+        }
+        .spinner {
+            width: 30px; height: 30px; border: 3px solid rgba(255,255,255,0.3);
+            border-top: 3px solid var(--primary); border-radius: 50%;
+            animation: spin 1s linear infinite; margin-bottom: 10px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Skeleton Loading */
+        .skeleton { background: linear-gradient(90deg, #2a2a3d 25%, #3b3b55 50%, #2a2a3d 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; opacity: 0.7; border-radius: 8px; }
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        
+        .loading-card { height: 110px; width: 100%; margin-bottom: 20px; border-radius: 16px; }
+
+        /* Mobile Responsive */
+        @media (min-width: 600px) {
+            .product-grid { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Language Modal -->
+    <div class="modal-overlay active" id="langModal">
+        <div class="modal-content">
+            <h2 style="margin-bottom: 20px;">Select Language</h2>
+            <button class="lang-btn" onclick="setLanguage('bn')">🇧🇩 বাংলা</button>
+            <button class="lang-btn" onclick="setLanguage('en')">🇺🇸 English</button>
+            <button class="lang-btn" onclick="setLanguage('hi')">🇮🇳 हिन्दी</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1 id="appTitle">Digital World File Store</h1>
+            <div class="subtitle" id="appSubtitle">Loading...</div>
+        </header>
+
+        <!-- Search -->
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search files..." onkeyup="filterProducts()">
+            <i class="fas fa-search search-icon"></i>
+        </div>
+
+        <!-- Thumbnails -->
+        <div id="thumbnailContainer" class="thumbnail-section">
+            <!-- Thumbnails injected via JS -->
+            <div class="skeleton loading-card" style="height: 160px;"></div>
+        </div>
+
+        <!-- Products -->
+        <div id="productContainer" class="product-grid">
+            <!-- Products injected via JS -->
+            <div class="skeleton loading-card"></div>
+            <div class="skeleton loading-card"></div>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+    <script>
+        // --- Configuration ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyCRZadRoz1TwKZBMe4vk2CYzCHAH-082Nk",
+            authDomain: "java-code-lab-store-65a3e.firebaseapp.com",
+            databaseURL: "https://java-code-lab-store-65a3e-default-rtdb.firebaseio.com",
+            projectId: "java-code-lab-store-65a3e",
+            storageBucket: "java-code-lab-store-65a3e.firebasestorage.app",
+            messagingSenderId: "977376912738",
+            appId: "1:977376912738:web:8bb21c098f581027be383b"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // --- State Management ---
+        let currentLang = localStorage.getItem('appLang');
+        const userId = localStorage.getItem('dw_uid') || generateUUID();
+        if(!localStorage.getItem('dw_uid')) localStorage.setItem('dw_uid', userId);
+
+        let globalTimer = 10; // default
+        let productsData = [];
+
+        // --- Dictionary ---
+        const translations = {
+            en: { title: "Digital World File Store", sub: "Watch ads to unlock file", unlock: "Unlock", download: "Download", wait: "Please wait...", view: "Ad Views:" },
+            bn: { title: "ডিজিটাল ওয়ার্ল্ড ফাইল স্টোর", sub: "বিজ্ঞাপন দেখে ফাইল আনলক করুন", unlock: "আনলক করুন", download: "ডাউনলোড", wait: "অপেক্ষা করুন...", view: "বিজ্ঞাপন দেখা:" },
+            hi: { title: "डिजिटल वर्ल्ड फाइल स्टोर", sub: "विज्ञापन देखें और फाइल अनलॉक करें", unlock: "अनलॉक करें", download: "डाउनलोड", wait: "कृपया प्रतीक्षा करें...", view: "विज्ञापन देखे:" }
+        };
+
+        // --- Initialization ---
+        window.onload = function() {
+            if (currentLang) {
+                document.getElementById('langModal').classList.remove('active');
+                applyLanguage(currentLang);
+            }
+            fetchSettings();
+            fetchThumbnails();
+            fetchProducts();
+        };
+
+        function generateUUID() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('appLang', lang);
+            applyLanguage(lang);
+            document.getElementById('langModal').classList.remove('active');
+        }
+
+        function applyLanguage(lang) {
+            const t = translations[lang];
+            document.getElementById('appTitle').innerText = t.title;
+            document.getElementById('appSubtitle').innerText = t.sub;
+            // Refresh list to update button texts
+            if(productsData.length > 0) renderProducts(productsData);
+        }
+
+        // --- Firebase Fetching ---
+        function fetchSettings() {
+            db.ref('settings/timer').on('value', snap => {
+                globalTimer = snap.val() || 10;
+            });
+        }
+
+        function fetchThumbnails() {
+            db.ref('thumbnails').on('value', snap => {
+                const container = document.getElementById('thumbnailContainer');
+                container.innerHTML = '';
+                const data = snap.val();
+                if (data) {
+                    Object.keys(data).forEach(key => {
+                        const item = data[key];
+                        const div = document.createElement('div');
+                        div.className = 'thumb-card glass';
+                        div.onclick = () => window.open(item.link, '_blank');
+                        div.innerHTML = `
+                            <img src="${item.image}" alt="Thumb" loading="lazy">
+                            <div class="thumb-overlay">
+                                <span style="color:white; font-size:12px;"><i class="fas fa-book-open"></i> Read Now</span>
+                            </div>
+                        `;
+                        container.appendChild(div);
+                    });
+                } else {
+                    container.innerHTML = '<div style="text-align:center; opacity:0.5; padding:20px;">No featured items</div>';
+                }
+            });
+        }
+
+        function fetchProducts() {
+            db.ref('products').on('value', async snap => {
+                const container = document.getElementById('productContainer');
+                const data = snap.val();
+                productsData = [];
+                
+                if (data) {
+                    // Fetch user unlocks first to check 48h validity
+                    const unlockSnap = await db.ref(`users/${userId}/unlocks`).once('value');
+                    const unlocks = unlockSnap.val() || {};
+                    const now = Date.now();
+
+                    Object.keys(data).forEach(key => {
+                        let prod = data[key];
+                        prod.id = key;
+                        
+                        // Check Unlock Status
+                        prod.isUnlocked = false;
+                        if (unlocks[key]) {
+                            const elapsed = now - unlocks[key];
+                            if (elapsed < 48 * 60 * 60 * 1000) {
+                                prod.isUnlocked = true;
+                            } else {
+                                // Expired, remove from DB
+                                db.ref(`users/${userId}/unlocks/${key}`).remove();
+                            }
+                        }
+                        productsData.push(prod);
+                    });
+                    renderProducts(productsData);
+                } else {
+                    container.innerHTML = '';
+                }
+            });
+        }
+
+        function renderProducts(list) {
+            const container = document.getElementById('productContainer');
+            container.innerHTML = '';
+            const t = translations[currentLang || 'en'];
+
+            list.forEach(prod => {
+                const el = document.createElement('div');
+                el.className = 'product-card glass';
+                
+                // Get local view count for this session/product
+                const viewCount = localStorage.getItem(`views_${prod.id}`) || 0;
+                const target = prod.adTarget || 1;
+
+                let actionHtml = '';
+                if (prod.isUnlocked) {
+                    actionHtml = `<a href="${prod.link}" target="_blank" class="btn btn-download"><i class="fas fa-download"></i> ${t.download}</a>`;
+                } else {
+                    actionHtml = `
+                        <div style="display:flex; flex-direction:column; gap:5px; width: 100%;">
+                            <button class="btn btn-unlock" id="btn-${prod.id}" onclick="handleUnlock('${prod.id}', ${target})">
+                                <i class="fas fa-lock"></i> ${t.unlock} (${viewCount}/${target})
+                            </button>
+                            <div class="timer-overlay" id="timer-${prod.id}">
+                                <div class="spinner"></div>
+                                <span id="time-txt-${prod.id}" style="font-size:12px;">${t.wait}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                el.innerHTML = `
+                    <img src="${prod.image}" class="product-img" loading="lazy">
+                    <div class="product-info">
+                        <div class="product-title">${prod.name}</div>
+                        <div class="product-desc">${prod.desc}</div>
+                        ${actionHtml}
+                    </div>
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        function filterProducts() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = productsData.filter(p => p.name.toLowerCase().includes(query));
+            renderProducts(filtered);
+        }
+
+        // --- Ad Logic ---
+        function handleUnlock(prodId, target) {
+            // 1. Show Ad
+            if (typeof show_10602180 === 'function') {
+                show_10602180().then(() => {
+                    // Ad Closed or Finished
+                    startTimerProcess(prodId, target);
+                }).catch(e => {
+                    console.log("Ad Error/Block:", e);
+                    // Fallback for adblock users or dev env
+                    startTimerProcess(prodId, target);
+                });
+            } else {
+                console.warn("Monetag SDK not loaded.");
+                startTimerProcess(prodId, target);
+            }
+        }
+
+        function startTimerProcess(prodId, target) {
+            const timerOverlay = document.getElementById(`timer-${prodId}`);
+            const timeTxt = document.getElementById(`time-txt-${prodId}`);
+            
+            timerOverlay.style.display = 'flex';
+            
+            let timeLeft = globalTimer;
+            const interval = setInterval(() => {
+                timeLeft--;
+                timeTxt.innerText = `${timeLeft}s`;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(interval);
+                    timerOverlay.style.display = 'none';
+                    
+                    // Increment View
+                    let currentViews = parseInt(localStorage.getItem(`views_${prodId}`) || '0');
+                    currentViews++;
+                    localStorage.setItem(`views_${prodId}`, currentViews);
+
+                    // Check if Target Reached
+                    if (currentViews >= target) {
+                        // Full Unlock
+                        db.ref(`users/${userId}/unlocks/${prodId}`).set(firebase.database.ServerValue.TIMESTAMP);
+                        localStorage.removeItem(`views_${prodId}`); // Reset views for next time (after 48h)
+                        // UI will update automatically via listener
+                    } else {
+                        // Update UI button text
+                        renderProducts(productsData); 
+                    }
+                }
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
